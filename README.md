@@ -34,8 +34,5 @@ Cada efecto resuelve una vez cómo dibujar su icono mirando los recursos cargado
 
 ## Compilar
 - PC: `gradle build` (JDK 21, Gradle 8.12) -> `build/libs/hudforge-1.0.0.jar`.
-- Sin PC: sube el proyecto a GitHub; el workflow `.github/workflows/build.yml` compila y deja el `.jar` en *Actions -> Artifacts*.
+- Sin PC: sube el proyecto a GitHub; el workflow `.github/workflows/build.yml` compila y publica el `.jar` en *Releases* (y en *Actions -> Artifacts*).
 - Versiones: Minecraft 1.21.4, Fabric Loader 0.16.10, Fabric API 0.119.4+1.21.4, Yarn 1.21.4+build.8, Loom 1.9-SNAPSHOT.
-
-## Estado de verificación
-Ver `ESTADO.md`: qué está comprobado y qué **no** se ha podido comprobar todavía (compilación real contra Minecraft).
