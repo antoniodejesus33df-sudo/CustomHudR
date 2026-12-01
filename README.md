@@ -20,15 +20,11 @@ Escudo: icono vanilla del escudo que se pone **verde** cuando puedes cubrirte y 
 
 Extras: mira dinámica (recarga de ataque), parpadeo de efectos por acabar, efectos dañinos en rojo, números en slots vacíos, mano secundaria.
 
-## Menú (ventanas estilo burbuja)
+## Menú
 - Abre con **Shift derecho** (Controles -> HudForge) o `/hudforge`.
-- Arriba hay **ventanas-categoría** en fila (Interfaz, Audio, Apariencia) con sus opciones como píldoras redondas. **Elegir una opción abre su propia ventana de ajustes** (Barra de objetos, Inventario, Acceso rápido, Retícula, Efectos de estado, Estado del jugador, Escudo, Audio de combate, Apariencia del menú); tocarla de nuevo la cierra. **Máximo 6 ventanas de ajustes abiertas**: al abrir una más se cierra la que se abrió primero. Las 3 categorías nunca se cierran (solo se mueven o minimizan).
-- **Todas las ventanas** son independientes: se arrastran por la barra de título, doble clic = minimizar, rueda = scroll. Cada ventana tiene dos burbujas en el título: amarilla **-** = minimizar (pasa a **+** cuando está minimizada) y roja **X** = ocultar. El color y el diseño de cada ventana se cambian en su sección "Ventana", al final. Cada ventana guarda su posición, tema y color.
-- **10 temas** (ventana "Personalizar menú"): Burbujas, Océano, Atardecer, Bosque, Sakura, Medianoche, Hielo, Lava, Pixel, Claro. Cada ventana puede usar un tema/color distinto al global. Opacidad, redondeo, resplandor, acento propio/arcoíris, oscurecer fondo y animación son ajustables.
-- **Sonidos de burbujas**: click, hover y abrir/cerrar ventana (10 sonidos de click elegibles, 0 = silencio).
-- Opcional: burbujas decorativas de fondo (apagadas por defecto; ajuste "Cantidad" en Personalizar menú). Se pueden reventar con un clic.
-- **20 sonidos de combate** para golpe, crítico y barrido (0 = el original de Minecraft; varios son burbujas), con volumen, tono y variación aleatoria. Usan sonidos que ya trae Minecraft: no hay archivos `.ogg`.
-- `/hudforge edit` = modo mover; `/hudforge classic <elemento>` = opciones con botones clásicos (`ElementOptionsScreen`).
+- Es **un solo panel grande, plano y sin bordes**. A la izquierda están los apartados (General, Interfaz, Audio, Apariencia) y a la derecha las opciones de la sección elegida, con scroll.
+- Se **mueve** arrastrando la barra de título, se **minimiza** con el botón amarillo (-/+) o con doble clic en la barra, y se **cierra** con el botón rojo (X) o Esc. Aparece y se cierra con una animación suave de desvanecido (se puede apagar en Apariencia del menú).
+- 10 temas, opacidad, color de acento (incluido arcoíris), oscurecer el fondo y los sonidos del menú se cambian en **Apariencia del menú**. La posición y el estado del panel se guardan en `config/hudforge.json`.
 
 ## Guardado
 `config/hudforge.json`: elementos, menú, sonidos, y posición/estado/diseño de cada ventana. Se guarda al soltar el mouse, al cerrar el menú y al cerrar el juego (escritura atómica; si el JSON está dañado se conserva copia en `hudforge.json.bak`).

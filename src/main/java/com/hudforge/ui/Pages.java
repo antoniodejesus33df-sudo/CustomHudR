@@ -9,29 +9,24 @@ import com.hudforge.ui.Widgets.*;
 public final class Pages {
     private Pages() {}
 
-    /** Lo que las ventanas necesitan pedirle a la pantalla del menú. */
+    /** Lo que las secciones necesitan pedirle a la pantalla del menú. */
     public interface Host {
-        void openWin(String id);
-        boolean isOpen(String id);
         void editHud();
         void closeMenu();
         void resetWindows();
     }
 
-    /** Ventanas-categoría (van en fila arriba) y ventanas de ajustes (se abren al elegir una opción). */
-    public static final String[] CATS = {"main", "cat_sound", "cat_menu"};
-    public static final String[] IDS = {"main", "cat_sound", "cat_menu", "hotbar", "inventory", "quickbar", "crosshair", "effects", "bars", "shield", "sound", "menu"};
-
-    public static boolean isCat(String id) {
-        for (String c : CATS) if (c.equals(id)) return true;
-        return false;
-    }
+    /** Apartados del panel lateral: nombre del grupo y ids de sus secciones. */
+    public static final String[] GROUPS = {"General", "Interfaz", "Audio", "Apariencia"};
+    public static final String[][] GROUP_IDS = {
+            {"home"},
+            {"hotbar", "inventory", "quickbar", "crosshair", "effects", "bars", "shield"},
+            {"sound"},
+            {"menu"}};
 
     public static String titleOf(String id) {
         switch (id) {
-            case "main": return "Interfaz";
-            case "cat_sound": return "Audio";
-            case "cat_menu": return "Apariencia";
+            case "home": return "Inicio";
             case "hotbar": return "Barra de objetos";
             case "inventory": return "Inventario";
             case "quickbar": return "Acceso rápido";
@@ -46,9 +41,7 @@ public final class Pages {
 
     public static Win build(String id, Host host) {
         switch (id) {
-            case "main": return main(host);
-            case "cat_sound": return catSound(host);
-            case "cat_menu": return catMenu(host);
+            case "home": return home(host);
             case "sound": return sound();
             case "menu": return menu(host);
             default: return element(id, host);
@@ -60,48 +53,22 @@ public final class Pages {
     private static String d2(double v) { return String.format("%.2f", v); }
     private static String d1(double v) { return String.format("%.1f", v); }
 
-    // ------------------------------------------------------------------ categorías (lista de opciones)
-    private static void entry(Win w, Host host, String label, String id) {
-        w.add(new Entry(label, () -> host.isOpen(id), () -> { Sounds.click(); host.openWin(id); }));
-    }
-
-    private static Win main(Host host) {
-        Win w = new Win("main", titleOf("main"));
-        entry(w, host, "Barra de objetos", "hotbar");
-        entry(w, host, "Inventario", "inventory");
-        entry(w, host, "Acceso rápido", "quickbar");
-        entry(w, host, "Retícula", "crosshair");
-        entry(w, host, "Efectos de estado", "effects");
-        entry(w, host, "Estado del jugador", "bars");
-        entry(w, host, "Escudo", "shield");
+    // ------------------------------------------------------------------ inicio
+    private static Win home(Host host) {
+        Win w = new Win("home", titleOf("home"));
         w.add(new Header("Acciones"));
         w.add(new Btn("Reubicar elementos", host::editHud));
         w.add(new Btn("Restablecer interfaz", Cfg::resetAll));
         w.add(new Btn("Cerrar menú", host::closeMenu));
-        w.add(new Header("Ventana"));
-        w.add(new WinStyle(w.st));
-        return w;
-    }
-
-    private static Win catSound(Host host) {
-        Win w = new Win("cat_sound", titleOf("cat_sound"));
-        entry(w, host, "Audio de combate", "sound");
-        w.add(new Header("Atajos"));
+        w.add(new Header("Audio"));
         w.add(new Btn("Probar golpe", () -> Sounds.preview(Cfg.get().sound.hit)));
         w.add(new Btn("Probar crítico", () -> Sounds.preview(Cfg.get().sound.crit)));
         w.add(new Btn("Probar barrido", () -> Sounds.preview(Cfg.get().sound.sweep)));
-        w.add(new Header("Ventana"));
-        w.add(new WinStyle(w.st));
-        return w;
-    }
-
-    private static Win catMenu(Host host) {
-        Win w = new Win("cat_menu", titleOf("cat_menu"));
-        entry(w, host, "Apariencia del menú", "menu");
-        w.add(new Header("Acciones"));
-        w.add(new Btn("Restablecer ventanas", host::resetWindows));
-        w.add(new Header("Ventana"));
-        w.add(new WinStyle(w.st));
+        w.add(new Btn("Probar sonido de escudo", () -> Sounds.previewShield(Cfg.get().shieldSound.sound)));
+        w.add(new Header("Uso"));
+        w.add(new Label("Arrastra la barra de título para mover el panel."));
+        w.add(new Label("Doble clic en la barra o el botón amarillo: minimizar."));
+        w.add(new Label("Botón rojo o Esc: cerrar."));
         return w;
     }
 
@@ -178,8 +145,6 @@ public final class Pages {
             Cfg.reset(key);
             if (key.equals("shield")) Cfg.get().shieldSound = new Cfg.ShieldSoundCfg();
         }));
-        w.add(new Header("Ventana"));
-        w.add(new WinStyle(w.st));
         return w;
     }
 
@@ -202,8 +167,6 @@ public final class Pages {
         w.add(new Btn("Probar golpe", () -> Sounds.preview(Cfg.get().sound.hit)));
         w.add(new Btn("Probar crítico", () -> Sounds.preview(Cfg.get().sound.crit)));
         w.add(new Btn("Probar barrido", () -> Sounds.preview(Cfg.get().sound.sweep)));
-        w.add(new Header("Ventana"));
-        w.add(new WinStyle(w.st));
         return w;
     }
 
@@ -227,11 +190,6 @@ public final class Pages {
         w.add(new ColorPick("Color de acento", () -> Cfg.get().menu.accent, v -> Cfg.get().menu.accent = v));
         w.add(new Toggle("Acento arcoíris", () -> Cfg.get().menu.rainbow, v -> Cfg.get().menu.rainbow = v));
 
-        w.add(new Header("Burbujas de fondo"));
-        w.add(new Slider("Cantidad", 0, 80, 1, () -> Cfg.get().menu.bubbles, v -> Cfg.get().menu.bubbles = (int) Math.round(v), Pages::i0));
-        w.add(new Slider("Velocidad", 0.2, 3.0, 0.1, () -> Cfg.get().menu.bubbleSpeed, v -> Cfg.get().menu.bubbleSpeed = (float) v, Pages::d1));
-        w.add(new Slider("Tamaño", 0.5, 2.0, 0.1, () -> Cfg.get().menu.bubbleSize, v -> Cfg.get().menu.bubbleSize = (float) v, Pages::d1));
-
         w.add(new Header("Sonidos del menú"));
         w.add(new Choice("Sonido de click", Sounds.CLICK_NAMES, () -> Cfg.get().menu.clickSound, v -> {
             Cfg.get().menu.clickSound = v;
@@ -240,16 +198,16 @@ public final class Pages {
         w.add(new Slider("Volumen", 0.0, 1.0, 0.05, () -> Cfg.get().menu.volume, v -> Cfg.get().menu.volume = (float) v, Pages::pct));
         w.add(new Toggle("Sonido al pasar el mouse", () -> Cfg.get().menu.hoverSound, v -> Cfg.get().menu.hoverSound = v));
 
+        w.add(new Header("Panel"));
+        w.add(new WinStyle(w.st));
         w.add(new Header("Acciones"));
-        w.add(new Btn("Restablecer ventanas", host::resetWindows));
+        w.add(new Btn("Restablecer posición del panel", host::resetWindows));
         w.add(new Btn("Restablecer menú", () -> {
             Cfg.MenuCfg old = Cfg.get().menu;
             Cfg.MenuCfg fresh = new Cfg.MenuCfg();
             fresh.wins = old.wins;
             Cfg.get().menu = fresh;
         }));
-        w.add(new Header("Ventana"));
-        w.add(new WinStyle(w.st));
         return w;
     }
 }

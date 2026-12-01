@@ -50,3 +50,6 @@ Nuevo elemento **Escudo** (`ShieldRenderer`, ventana "Escudo" en el menú, `/hud
 - Límite de 6 ventanas de ajustes abiertas (`HudMenuScreen.MAX_WINDOWS`); al pasarlo se cierra la más antigua. Las 3 categorías no cuentan, no tienen X y siempre están abiertas.
 - Nombres renombrados (los ids internos y la config no cambian): Interfaz / Audio / Apariencia; Barra de objetos, Acceso rápido, Retícula, Efectos de estado, Estado del jugador, Audio de combate, Apariencia del menú.
 - Burbujas del título: amarilla -/+ (minimizar), roja X (ocultar); se quitó la morada (color/diseño en la sección "Ventana").
+
+## Menú de panel único (rev7)
+Se reemplazaron las ventanas-burbuja por un solo panel plano sin bordes (`HudMenuScreen` + `ui/Win` como página con scroll). Apartados en barra lateral, animación de desvanecido al abrir/cerrar/minimizar, arrastre por la barra de título, botones -/+ y X. Se quitaron las burbujas de fondo y el límite de 6 ventanas (ya no hay ventanas). `Pages.GROUPS/GROUP_IDS` definen los apartados.

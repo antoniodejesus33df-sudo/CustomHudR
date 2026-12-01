@@ -2,219 +2,112 @@ package com.hudforge.ui;
 
 import com.hudforge.Cfg;
 import com.hudforge.Gfx;
-import com.hudforge.Sounds;
-import net.minecraft.client.gui.DrawContext;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Ventana del menú: movible, minimizable, con scroll, y con su propio diseño y color. */
+/**
+ * Una sección del panel: lista de controles con scroll. No dibuja marco; el panel (HudMenuScreen)
+ * le indica en qué rectángulo debe dibujarse.
+ */
 public final class Win {
-    public static final int W = 158, TH = 17, PAD = 6;
-
-    public static final int HIT_NONE = 0, HIT_CLOSE = 1, HIT_COLLAPSE = 2, HIT_COLOR = 3, HIT_TITLE = 4,
-            HIT_SCROLL = 5, HIT_BODY = 6;
-
     public final String id;
     public final String title;
     public final List<Widget> widgets = new ArrayList<>();
-    public final Cfg.WinState st;
+    public final Cfg.WinState st;   // estado del panel (posición, diseño y color propios)
 
-    private int contentH, viewH, h;
+    private int contentH, viewH;
     private float scroll;
-    private float anim = 0f;
     private boolean draggingScroll;
     private Widget active;
-    private boolean wasOpen;
+    private int lastX, lastW, lastTop, lastBot;
 
     public Win(String id, String title) {
         this.id = id;
         this.title = title;
-        this.st = Cfg.win(id);
+        this.st = Cfg.win("panel");
     }
 
     public Win add(Widget w) { widgets.add(w); return this; }
 
-    public int x() { return Math.round(st.x); }
-    public int y() { return Math.round(st.y); }
-
-    public int shownHeight() { return st.collapsed ? TH : Math.max(TH, Math.round(TH + (h - TH) * (anim < 1f ? ease(anim) : 1f))); }
-
-    private static float ease(float t) {
-        t = Math.max(0f, Math.min(1f, t));
-        return 1f - (1f - t) * (1f - t) * (1f - t);
-    }
-
-    public boolean contains(double mx, double my) {
-        return st.open && mx >= x() && mx < x() + W && my >= y() && my < y() + shownHeight();
-    }
-
-    // ------------------------------------------------------------------ layout
-    public void layout(int vh) {
-        int cw = W - 2 * PAD;
-        int total = 4;
+    private int measure(int cw) {
+        int total = 2;
         for (Widget w : widgets) { w.w = cw; total += w.height() + 2; }
+        return total;
+    }
+
+    private void layout(int width, int viewHeight) {
+        viewH = viewHeight;
+        int total = measure(width);
+        if (total > viewH) total = measure(width - 7);
         contentH = total;
-        int maxH = Math.max(TH + 30, vh - 14);
-        h = Math.min(TH + contentH + 3, maxH);
-        viewH = h - TH - 3;
-        boolean scrollable = contentH > viewH;
-        if (scrollable) {
-            cw = W - 2 * PAD - 5;
-            total = 4;
-            for (Widget w : widgets) { w.w = cw; total += w.height() + 2; }
-            contentH = total;
-            h = Math.min(TH + contentH + 3, maxH);
-            viewH = h - TH - 3;
-        }
         scroll = Math.max(0f, Math.min(scroll, Math.max(0, contentH - viewH)));
     }
 
-    public void resetAnim() { anim = 0f; }
+    public void resetScroll() { scroll = 0f; }
 
-    // ------------------------------------------------------------------ dibujo
-    public void draw(Ctx k, boolean mouseHere, float dt, boolean animate) {
-        if (!st.open) { wasOpen = false; return; }
-        if (!wasOpen) { wasOpen = true; anim = animate ? 0f : 1f; }
-        if (anim < 1f) anim = animate ? Math.min(1f, anim + dt / 0.22f) : 1f;
-        float fade = ease(anim);
-        if (fade < 0.08f) return;
-
-        Skin s = Skin.of(Cfg.get().menu, st);
-        s.fade = fade;
-        k.s = s;
-        k.mouseHere = mouseHere;
-        DrawContext c = k.c;
-        int x = x(), y = y();
-        layout(k.vh);
-        int dispH = shownHeight();
-
-        s.open = !st.collapsed && dispH > TH + 1;
-        s.panel(c, x, y, W, dispH);
-        s.header(c, x, y, W, TH);
-
-        // título
-        int titleMax = W - 42;
-        if (s.t.pixel) Gfx.rect(c, x + 7, y + 6, 6, 6, s.col(s.accent, 1f));
-        else Gfx.bubble(c, x + 11, y + 10, 4, s.accent, fade);
-        k.text(k.trim(title, titleMax), x + 19, y + 6, s.t.text);
-
-        // botones de la barra de título (burbujas): amarillo = minimizar (- / +), rojo = ocultar (X)
-        boolean cat = Pages.isCat(id);               // las ventanas de categoría no se pueden ocultar
-        int mxp = cat ? x + W - 9 : x + W - 20;      // posición de la burbuja de minimizar
-        boolean hc = !cat && k.mouseHere && dist(k.mx, k.my, x + W - 9, y + 10) <= 5;
-        boolean hm = k.mouseHere && dist(k.mx, k.my, mxp, y + 10) <= 5;
-        int gc = Gfx.a(0x3B1A00, fade);
-        if (!cat) {
-            s.dot(c, x + W - 9, y + 10, 4, 0xFF5F57, hc);
-            glyphX(c, x + W - 9, y + 10, gc);
-        }
-        s.dot(c, mxp, y + 10, 4, 0xFFBD2E, hm);
-        if (st.collapsed) glyphPlus(c, mxp, y + 10, gc); else glyphMinus(c, mxp, y + 10, gc);
-        if (hc) { k.tip = "Ocultar"; k.hoverObj = id + "c"; }
-        if (hm) { k.tip = st.collapsed ? "Expandir" : "Minimizar"; k.hoverObj = id + "m"; }
-
-        if (st.collapsed || dispH <= TH + 6) return;
-
-        // contenido con scroll
-        int top = y + TH, bot = y + dispH - 3;
+    /** Dibuja los controles en (x, y) con ancho width y alto viewHeight; visBottom recorta si el panel se está plegando. */
+    public void draw(Ctx k, int x, int y, int width, int viewHeight, int visBottom) {
+        layout(width, viewHeight);
+        int top = y, bot = Math.min(y + viewHeight, visBottom);
+        lastX = x; lastW = width; lastTop = top; lastBot = bot;
+        if (bot <= top + 2) return;
         k.viewTop = top;
         k.viewBot = bot;
-        c.enableScissor(x + 2, top, x + W - 2, bot);
+        k.c.enableScissor(x - 2, top, x + width + 4, bot);
         int cy = top + 2 - Math.round(scroll);
         for (Widget w : widgets) {
             int wh = w.height();
-            w.x = x + PAD;
+            w.x = x;
             w.y = cy;
             if (cy + wh > top && cy < bot) w.draw(k);
             cy += wh + 2;
         }
-        c.disableScissor();
+        k.c.disableScissor();
 
-        // barra de scroll
         if (contentH > viewH) {
             int maxScroll = contentH - viewH;
             int hh = Math.max(12, viewH * viewH / contentH);
             int hy = top + 2 + (int) ((viewH - 4 - hh) * (scroll / maxScroll));
-            Gfx.rrect(c, x + W - 7, top + 2, 4, viewH - 4, 2, s.col(0x000000, 0.35f));
-            boolean hv = (k.mouseHere && k.mx >= x + W - 9 && k.mx < x + W - 1 && k.my >= top && k.my < bot) || draggingScroll;
-            Gfx.rrect(c, x + W - 7, hy, 4, hh, 2, s.col(hv ? s.accent : s.t.sub, hv ? 0.95f : 0.6f));
+            boolean hv = draggingScroll || (k.mx >= x + width - 6 && k.mx < x + width && k.my >= top && k.my < bot);
+            int sx = x + width - 4;
+            k.c.fill(sx, top + 2, sx + 3, top + viewH - 2, k.s.col(0x000000, 0.35f));
+            k.c.fill(sx, hy, sx + 3, hy + hh, k.s.col(hv ? k.s.accent : k.s.t.sub, hv ? 0.95f : 0.6f));
         }
+        k.viewTop = 0;
+        k.viewBot = 0;
     }
 
-    private static void glyphMinus(DrawContext c, int cx, int cy, int col) {
-        c.fill(cx - 2, cy - 1, cx + 3, cy, col);
+    public boolean canScroll() { return contentH > viewH; }
+
+    public boolean onScrollbar(double mx, double my) {
+        return canScroll() && mx >= lastX + lastW - 7 && mx < lastX + lastW + 1 && my >= lastTop && my < lastBot;
     }
 
-    private static void glyphPlus(DrawContext c, int cx, int cy, int col) {
-        c.fill(cx - 2, cy - 1, cx + 3, cy, col);
-        c.fill(cx, cy - 3, cx + 1, cy + 2, col);
-    }
-
-    private static void glyphX(DrawContext c, int cx, int cy, int col) {
-        for (int i = 0; i < 5; i++) {
-            c.fill(cx - 2 + i, cy - 3 + i, cx - 1 + i, cy - 2 + i, col);
-            c.fill(cx + 2 - i, cy - 3 + i, cx + 3 - i, cy - 2 + i, col);
-        }
-    }
-
-    private static double dist(double ax, double ay, double bx, double by) {
-        return Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
-    }
-
-    // ------------------------------------------------------------------ eventos
-    public int hit(double mx, double my) {
-        if (!contains(mx, my)) return HIT_NONE;
-        int x = x(), y = y();
-        if (my < y + TH) {
-            boolean cat = Pages.isCat(id);
-            if (!cat && dist(mx, my, x + W - 9, y + 10) <= 5) return HIT_CLOSE;
-            if (dist(mx, my, cat ? x + W - 9 : x + W - 20, y + 10) <= 5) return HIT_COLLAPSE;
-            return HIT_TITLE;
-        }
-        if (!st.collapsed && contentH > viewH && mx >= x + W - 10) return HIT_SCROLL;
-        return HIT_BODY;
-    }
-
-    public void cycleColor() {
-        st.accent++;
-        if (st.accent >= Gfx.PALETTE.length) st.accent = -1;
-        Sounds.click(1.2f);
-    }
-
-    public void cycleDesign() {
-        st.theme++;
-        if (st.theme >= Theme.ALL.length) st.theme = -1;
-        Sounds.click(0.9f);
-    }
-
-    public void toggleCollapse() {
-        st.collapsed = !st.collapsed;
-        Sounds.click(st.collapsed ? 0.8f : 1.2f);
-    }
-
-    public void startScroll(double my) {
-        draggingScroll = true;
-        dragScroll(my);
-    }
+    public void startScroll(double my) { draggingScroll = true; dragScroll(my); }
 
     public void dragScroll(double my) {
-        int top = y() + TH;
         int maxScroll = Math.max(0, contentH - viewH);
         int hh = Math.max(12, viewH * viewH / Math.max(1, contentH));
-        double f = (my - top - hh / 2.0) / Math.max(1.0, viewH - 4 - hh);
+        double f = (my - lastTop - hh / 2.0) / Math.max(1.0, viewH - 4 - hh);
         scroll = (float) (Math.max(0.0, Math.min(1.0, f)) * maxScroll);
+    }
+
+    public void scrollBy(double amount) {
+        int maxScroll = Math.max(0, contentH - viewH);
+        scroll = Math.max(0f, Math.min(maxScroll, scroll - (float) amount * 14f));
     }
 
     public boolean bodyDown(Ctx k, double mx, double my, int button) {
         active = null;
+        if (my < lastTop || my >= lastBot) return false;
         for (Widget w : widgets) {
-            if (w.contains(mx, my) && my >= y() + TH) {
-                if (w.down(k, mx, my, button)) { active = w; return true; }
+            if (w.contains(mx, my)) {
+                if (w.down(k, mx, my, button)) active = w;
                 return true;
             }
         }
-        return true;
+        return false;
     }
 
     public void bodyDrag(Ctx k, double mx, double my) {
@@ -227,11 +120,4 @@ public final class Win {
         if (active != null) active.up();
         active = null;
     }
-
-    public void scrollBy(double amount) {
-        int maxScroll = Math.max(0, contentH - viewH);
-        scroll = Math.max(0f, Math.min(maxScroll, scroll - (float) amount * 14f));
-    }
-
-    public boolean canScroll() { return !st.collapsed && contentH > viewH; }
 }
